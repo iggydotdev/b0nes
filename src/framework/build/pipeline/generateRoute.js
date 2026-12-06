@@ -41,10 +41,15 @@ export const generateRoute = async (route, outputDir='public', dataSource, optio
                 const resolvedRoute = { ...route, pattern: { pathname } };
                 const content = compose(components, { route: resolvedRoute, assetBasePath, strict: !options.allowRenderErrors });
                 
-                // ✨ THE FIX: Pass currentPath for asset resolution
+                const resolvedMeta = typeof route.meta === 'function'
+                    ? await route.meta(data)
+                    : {
+                        ...(route.meta || {}),
+                        ...(data && typeof data === 'object' && data.title !== undefined ? { title: data.title } : {}),
+                        ...(data && typeof data === 'object' && data.description !== undefined ? { description: data.description } : {})
+                    };
                 const meta = {
-                    ...(route.meta || {}),
-                    ...data,
+                    ...(resolvedMeta || {}),
                     currentPath: pathname,
                     assetBasePath
                 };

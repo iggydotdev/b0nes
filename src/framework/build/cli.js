@@ -28,7 +28,7 @@ const flags = {
     parallel: args.includes('--parallel') || args.includes('-p'),
     noCache: args.includes('--no-cache'),
     port: parseInt(args.find(arg => arg.startsWith('--port='))?.split('=')[1]) || 3000,
-    host: args.find(arg => arg.startsWith('--host='))?.split('=')[1] || '0.0.0.0',
+    host: args.find(arg => arg.startsWith('--host='))?.split('=')[1] || '127.0.0.1',
     outputDir: args.find(arg => arg.startsWith('--output='))?.split('=')[1] || 'public',
     production: args.includes('--production'),
     allowRenderErrors: args.includes('--allow-render-errors'),
@@ -60,7 +60,7 @@ BUILD OPTIONS:
 
 DEV OPTIONS:
   --port=<port>       Server port (default: 3000)
-  --host=<host>       Server host (default: 0.0.0.0)
+  --host=<host>       Server host (default: 127.0.0.1)
   --verbose, -v       Verbose logging
 
 EXAMPLES:

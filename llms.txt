@@ -116,9 +116,10 @@ backed up unless `--no-backup` is requested.
 - **input**: `{ type, className, attrs }`
 - **link**: `{ url, slot, className, attrs }`
 - **picture**: `{ slot, className, attrs }` - responsive images with source elements
+- **progress**: `{ value, max, className, attrs }` - progress indicator
 - **source**: `{ type, src, srcset, className, attrs }` - for picture/video elements
 - **text**: `{ is, slot, className, attrs }` - any text element (p, h1-h6, span, etc.)
-- **textarea**: `{ className, attrs }`
+- **textarea**: `{ value, slot, className, attrs }`
 - **video**: `{ src, slot, className, attrs }`
 
 #### Molecules
@@ -132,6 +133,10 @@ backed up unless `--no-backup` is requested.
 - **footer**: `{ slot, className, attrs }`
 - **hero**: `{ slot, className, attrs }`
 - **cta**: `{ slot, className, attrs }`
+- **spa**: `{ slot, className, attrs }` - requires b0nes.js + `window.spaConfig`
+- **multi-step-form**: `{ action, method, className, attrs }` - progressive enhancement over native form
+- **slides**: `{ slides: [{ title, content, background }], className, attrs }` - requires b0nes.js
+- **timeline**: `{ slot, className, attrs }` - requires b0nes.js
 
 ### Component API Pattern
 
@@ -860,7 +865,7 @@ npm run install-component https://example.com/card --force
   "files": {
     "component": "./my-card.js",
     "test": "./my-card.test.js",
-    "client": "./molecule.my-card.client.js"
+    "client": "./client.js"
   },
   "dependencies": [],
   "tags": ["card", "layout"]
@@ -873,11 +878,14 @@ npm run install-component https://example.com/card --force
 
 ```javascript
 // component.test.js
-export const test = () => {
-    const actual = component({ slot: 'Test' });
-    const expected = '<div class="component">Test</div>';
-    return actual === expected ? true : console.error({actual, expected}) || false;
-};
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import component from './index.js';
+
+test('component renders escaped text', () => {
+    const actual = component({ slot: 'Test <safe>' });
+    assert.strictEqual(String(actual), '<div class="component">Test &lt;safe&gt;</div>');
+});
 ```
 
 Run tests:

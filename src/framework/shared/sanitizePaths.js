@@ -50,23 +50,23 @@ export function validateAndSanitizePath(requestPath, baseDir) {
         };
     }
     
-    // Additional security checks
-    const forbidden = [
-        '.env',           // Environment variables
-        '.git',           // Git repository
-        'node_modules',   // Dependencies (shouldn't serve these)
-        '.certs',         // SSL certificates
-        'package.json',   // Project config
+    // Additional security checks (segment-based so e.g. .environment.css or .github are allowed)
+    const exactForbidden = new Set([
+        '.env',
+        '.git',
+        'node_modules',
+        '.certs',
+        'package.json',
         'package-lock.json'
-    ];
-    
-    const pathLower = relativePath.toLowerCase();
-    for (const forbidden_item of forbidden) {
-        if (pathLower.includes(forbidden_item)) {
-            return { 
-                safe: false, 
-                sanitized: '', 
-                error: `Access to ${forbidden_item} is forbidden` 
+    ]);
+
+    const relSegments = relativePath.toLowerCase().split(/[/\\]/).filter(Boolean);
+    for (const seg of relSegments) {
+        if (exactForbidden.has(seg) || seg.startsWith('.env.')) {
+            return {
+                safe: false,
+                sanitized: '',
+                error: `Access to ${seg} is forbidden`
             };
         }
     }

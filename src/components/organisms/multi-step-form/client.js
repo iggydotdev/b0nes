@@ -1,5 +1,9 @@
-import { createFSM } from '/assets/js/client/fsm.js';
-import { createStore } from '/assets/js/client/store.js';
+const runtimeBase = new URL(import.meta.url).pathname.startsWith('/assets/')
+  ? '/assets/js/client/' : '/client/';
+const [{ createFSM }, { createStore }] = await Promise.all([
+  import(new URL(runtimeBase + 'fsm-core.js', import.meta.url)),
+  import(new URL(runtimeBase + 'store.js', import.meta.url))
+]);
 
 /** Enhance a native form root; the runtime receives synchronous cleanup. */
 export const client = root => {

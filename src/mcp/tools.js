@@ -10,7 +10,6 @@
 
 import { createComponent } from '../components/utils/generator/index.js';
 import { compose, clearCompositionCache } from '../framework/core/compose.js';
-import { installComponent } from '../scripts/install-component.js';
 
 /**
  * Lazy-loaded introspection (only available when the full framework is loaded)
@@ -103,24 +102,6 @@ export const tools = [
             },
             required: ['componentName']
         }
-    },
-    {
-        name: 'install_component',
-        description: 'Installs a community component from a URL. The URL should point to a b0nes.manifest.json or a directory containing one.',
-        inputSchema: {
-            type: 'object',
-            properties: {
-                url: {
-                    type: 'string',
-                    description: 'URL to the component or its manifest'
-                },
-                force: {
-                    type: 'boolean',
-                    description: 'Overwrite existing component if it already exists'
-                }
-            },
-            required: ['url']
-        }
     }
 ];
 
@@ -168,8 +149,6 @@ export async function handleToolCall(name, args = {}) {
             return handleListComponents(args);
         case 'get_component_schema':
             return handleGetComponentSchema(args);
-        case 'install_component':
-            return handleInstallComponent(args);
         default:
             return err(`Unknown tool: "${name}"`);
     }
@@ -240,24 +219,6 @@ async function handleGetComponentSchema({ componentName }) {
         return ok(JSON.stringify(component, null, 2));
     } catch (error) {
         return err(`Failed to get component schema: ${error.message}`);
-    }
-}
-
-async function handleInstallComponent({ url, force = false }) {
-    if (!url) {
-        return err('Missing required "url" parameter');
-    }
-    
-    try {
-        const result = await installComponent(url, { force });
-        if (result.success) {
-            await refreshComponent(result.manifest.type, result.manifest.name, false);
-            return ok(`Installed component "${result.manifest.name}" (${result.manifest.type}) at ${result.path}`);
-        } else {
-            return err(`Installation failed: ${result.error}`);
-        }
-    } catch (error) {
-        return err(`Installation error: ${error.message}`);
     }
 }
 

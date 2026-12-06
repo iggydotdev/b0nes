@@ -10,6 +10,6 @@ test('cta rendering', () => {
             link({url: '#', slot:['Read More'] })
         ] 
     });
-    const expected = '<div class="box cta" role="cta"><p class="text">Text</p><a href="#" class="link">Read More</a></div>';
+    const expected = '<div class="box cta"><p class="text">Text</p><a href="#" class="link">Read More</a></div>';
     assert.strictEqual(String(actual), expected);
 });

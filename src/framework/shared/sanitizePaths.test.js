@@ -24,11 +24,17 @@ test('sanitizePaths - blocks sibling prefix bypass attack', () => {
     assert.strictEqual(result.safe, false);
 });
 
-test('sanitizePaths - blocks forbidden files (.env, .git, etc.)', () => {
+test('sanitizePaths - blocks forbidden files (.env, .git, etc.) without false positives', () => {
     const baseDir = path.resolve('/var/app/pages');
-    const result = validateAndSanitizePath('.env', baseDir);
-    assert.strictEqual(result.safe, false);
-    assert.ok(result.error.includes('forbidden'));
+    for (const blocked of ['.env', '.env.local', '.env.js', '.git/config', 'node_modules/pkg/index.js', '.certs/key.pem', 'package.json']) {
+        const result = validateAndSanitizePath(blocked, baseDir);
+        assert.strictEqual(result.safe, false, blocked);
+        assert.ok(result.error.includes('forbidden'), blocked);
+    }
+    for (const allowed of ['.environment.css', '.github/badge.png', 'assets/my-package.json.bak']) {
+        const result = validateAndSanitizePath(allowed, baseDir);
+        assert.strictEqual(result.safe, true, allowed);
+    }
 });
 
 test('sanitizePaths - blocks null byte injection', () => {

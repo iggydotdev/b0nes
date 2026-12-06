@@ -14,7 +14,8 @@ export const client = (root) => {
     /**
      * Navigate to a specific slide
      */
-    const goToSlide = (index) => {
+    const goToSlide = (index, { scroll = true } = {}) => {
+        if (!totalSlides) return;
         // Clamp index between 0 and totalSlides - 1
         currentSlide = Math.max(0, Math.min(index, totalSlides - 1));
         
@@ -30,19 +31,21 @@ export const client = (root) => {
         });
         
         // Update indicators
-        currentIndicator.textContent = currentSlide + 1;
+        if (currentIndicator) currentIndicator.textContent = currentSlide + 1;
         
         // Update title for screen readers
-        const slideTitle = slides[currentSlide].getAttribute('aria-label');
-        if (currentTitle) {
-            currentTitle.textContent = slideTitle.split(':')[1]?.trim();
+        const slideTitle = slides[currentSlide]?.getAttribute('aria-label');
+        if (currentTitle && slideTitle) {
+            currentTitle.textContent = slideTitle.split(':')[1]?.trim() || '';
         }
         
         // Update button states
         updateButtonStates();
         
-        // Scroll to top of slide
-        slides[currentSlide].scrollIntoView({ behavior: 'smooth' });
+        // Scroll to top of slide only on explicit navigation
+        if (scroll) {
+            slides[currentSlide]?.scrollIntoView?.({ behavior: 'smooth' });
+        }
     };
     
     /**
@@ -78,15 +81,16 @@ export const client = (root) => {
     /**
      * Button click handlers
      */
-    prevBtn.addEventListener('click', (e) => {
+    const handlePrevClick = (e) => {
         e.preventDefault();
         prevSlide();
-    });
-    
-    nextBtn.addEventListener('click', (e) => {
+    };
+    const handleNextClick = (e) => {
         e.preventDefault();
         nextSlide();
-    });
+    };
+    prevBtn?.addEventListener('click', handlePrevClick);
+    nextBtn?.addEventListener('click', handleNextClick);
     
     /**
      * Keyboard navigation
@@ -137,14 +141,15 @@ export const client = (root) => {
         }
     };
     
-    container.addEventListener('touchstart', (e) => {
+    const handleTouchStart = (e) => {
         touchStartX = e.changedTouches[0].screenX;
-    });
-    
-    container.addEventListener('touchend', (e) => {
+    };
+    const handleTouchEnd = (e) => {
         touchEndX = e.changedTouches[0].screenX;
         handleSwipe();
-    });
+    };
+    container?.addEventListener('touchstart', handleTouchStart);
+    container?.addEventListener('touchend', handleTouchEnd);
     
     // ============================================
     // Presentation Mode (Optional: Fullscreen)
@@ -161,17 +166,17 @@ export const client = (root) => {
         }
     };
     
-    // Optional: Double-click to enter fullscreen (or add button)
-    root.addEventListener('dblclick', () => {
+    const handleDblClick = () => {
         enterPresentationMode();
-    });
+    };
+    root.addEventListener('dblclick', handleDblClick);
     
     // ============================================
     // Initialization
     // ============================================
     
-    // Initialize first slide and button states
-    goToSlide(0);
+    // Initialize first slide and button states without scrolling the page on load
+    goToSlide(0, { scroll: false });
     
     // ============================================
     // Cleanup Function
@@ -179,9 +184,10 @@ export const client = (root) => {
     
     return () => {
         document.removeEventListener('keydown', handleKeyboard);
-        container.removeEventListener('touchstart', null);
-        container.removeEventListener('touchend', null);
-        prevBtn.removeEventListener('click', null);
-        nextBtn.removeEventListener('click', null);
+        container?.removeEventListener('touchstart', handleTouchStart);
+        container?.removeEventListener('touchend', handleTouchEnd);
+        prevBtn?.removeEventListener('click', handlePrevClick);
+        nextBtn?.removeEventListener('click', handleNextClick);
+        root.removeEventListener('dblclick', handleDblClick);
     };
 };

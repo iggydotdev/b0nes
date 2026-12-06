@@ -116,32 +116,36 @@ export const source = defineComponent(({
     }
     
     // Validate that appropriate source attribute is provided
-    if (type === 'image' && !src) {
+    const imageSrcset = srcset || src;
+    const videoSrc = src || srcset;
+    if (type === 'image' && !imageSrcset) {
         throw createComponentError(
-            'Image sources require a "src" attribute.',
-            { componentName: 'source', componentType: 'atom', props: { type, src } }
+            'Image sources require a "srcset" (or "src") attribute.',
+            { componentName: 'source', componentType: 'atom', props: { type, srcset, src } }
         );
     }
     
-    if (type === 'video' && !srcset) {
+    if (type === 'video' && !videoSrc) {
         throw createComponentError(
-            'Video sources require a "srcset" attribute.',
-            { componentName: 'source', componentType: 'atom', props: { type, srcset } }
+            'Video sources require a "src" attribute.',
+            { componentName: 'source', componentType: 'atom', props: { type, src, srcset } }
         );
     }
     
     // Process attributes (supports string or object)
     const attrsStr = attrsToString(attrs);
     
-    // Determine the source attribute based on type
-    // Note: HTML spec uses 'srcset' for picture sources, but for simplicity
-    // we use 'src' for images and 'srcset' for videos in our API
+    // Determine the source attribute per HTML spec:
+    // <picture><source srcset="..."> and <video><source src="...">
     let sourceAttr = '';
     if (type === 'video') {
-        sourceAttr = ` srcset="${escapeAttr(srcset)}"`;
+        sourceAttr = ` src="${escapeAttr(safeUrl(videoSrc))}"`;
     } else {
-        // type === 'image'
-        sourceAttr = ` src="${escapeAttr(safeUrl(src))}"`;
+        for (const candidate of String(imageSrcset).split(',')) {
+            const url = candidate.trim().split(/\s+/)[0];
+            if (url) safeUrl(url);
+        }
+        sourceAttr = ` srcset="${escapeAttr(imageSrcset)}"`;
     }
     
     // Determine base class based on type

@@ -84,7 +84,7 @@ router.printRoutes();
 
 const server = http.createServer(router.handle);
 
-export function startServer(port = 3000, host = '0.0.0.0') {
+export function startServer(port = 3000, host = '127.0.0.1') {
     server.listen(port, host, () => {
         console.log(`\n   b0nes development server running\n`);
         console.log(`   Local:   http://localhost:${port}`);
@@ -137,7 +137,7 @@ process.on('SIGINT', shutdown);
 // Auto-start
 if (import.meta.url === `file://${process.argv[1]}`) {
     const PORT = process.env.PORT || 3000;
-    const HOST = process.env.HOST || '0.0.0.0';
+    const HOST = process.env.HOST || '127.0.0.1';
     startServer(PORT, HOST);
 }
 

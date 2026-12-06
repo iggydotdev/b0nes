@@ -30,10 +30,20 @@ const COMPONENTS_ROOT = path.resolve(__dirname, '../../../components');
  * @param {import('node:http').IncomingMessage} req
  * @returns {Promise<string>}
  */
+const MAX_BODY_BYTES = 1024 * 1024;
 function readBody(req) {
     return new Promise((resolve, reject) => {
         const chunks = [];
-        req.on('data', chunk => chunks.push(chunk));
+        let total = 0;
+        req.on('data', chunk => {
+            total += chunk.length;
+            if (total > MAX_BODY_BYTES) {
+                req.destroy();
+                reject(new Error('Request body exceeds 1MB limit'));
+                return;
+            }
+            chunks.push(chunk);
+        });
         req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
         req.on('error', reject);
     });
@@ -217,6 +227,9 @@ async function handleShowcase(req, res, subPath) {
     }
     
     const [category, name] = parts;
+    if (!['atoms', 'molecules', 'organisms'].includes(category) || !/^[a-z0-9-]+$/.test(name)) {
+        return sendJSON(res, 400, { error: 'Invalid component category or name' });
+    }
     
     // Resolve showcase file path
     const showFile = path.join(COMPONENTS_ROOT, category, name, `${name}.show.js`);

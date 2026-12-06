@@ -33,7 +33,7 @@ export const dropdown = defineComponent(({ trigger, slot, className, attrs }) =>
 
     // IMPORTANT: Add data-b0nes-type="molecule" to help runtime find the component
     return `<div class="dropdown${className}" data-b0nes="molecules:dropdown" data-b0nes-type="molecule"${attrsStr}>
-    <button class="dropdown-trigger" aria-haspopup="true" aria-expanded="false">
+    <button type="button" class="dropdown-trigger" aria-haspopup="true" aria-expanded="false">
         ${triggerContent}
     </button>
     <div class="dropdown-menu" hidden>

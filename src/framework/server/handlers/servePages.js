@@ -100,8 +100,19 @@ export const servePages = async (req, res, url) => {
             }
             const assetBasePath = pageAssetBasePath(matchedRoute.filePath, url.pathname);
             const resolvedRoute = { ...matchedRoute, pattern: { pathname: url.pathname } };
+            const resolvedMeta = typeof page.meta === 'function'
+                ? await page.meta(componentData)
+                : {
+                    ...(page.meta || {}),
+                    ...(matchedRoute.params && shouldBeStatic(page, matchedRoute) && typeof page.externalData === 'function' && componentData && typeof componentData === 'object'
+                        ? {
+                            ...(componentData.title !== undefined ? { title: componentData.title } : {}),
+                            ...(componentData.description !== undefined ? { description: componentData.description } : {})
+                        }
+                        : {})
+                };
             const meta = {
-                ...(page.meta || {}),
+                ...(resolvedMeta || {}),
                 currentPath: url.pathname,
                 assetBasePath
             };

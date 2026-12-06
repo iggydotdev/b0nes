@@ -7,3 +7,9 @@ test('input rendering', () => {
     const expected = '<input type="text" class="input custom-input" placeholder="Enter text" id="text-input"/>';
     assert.strictEqual(String(actual), expected);
 });
+
+test('input falls back to text on unknown type', (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const actual = input({ type: 'not-a-type' });
+    assert.match(String(actual), /^<input type="text" /);
+});

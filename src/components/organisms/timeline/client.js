@@ -4,7 +4,9 @@
 // the DOM nodes that changed. No backend — the "database" is whatever
 // numbers the server already rendered into data-base attributes.
 
-import { createStore } from '/assets/js/client/store.js';
+const runtimeBase = new URL(import.meta.url).pathname.startsWith('/assets/')
+    ? '/assets/js/client/' : '/client/';
+const { createStore } = await import(new URL(runtimeBase + 'store.js', import.meta.url));
 
 export const client = (root) => {
     // Seed store state from what SSR already put on the page. The server
@@ -49,18 +51,18 @@ export const client = (root) => {
 
     const render = () => {
         const { posts } = store.getState();
-        Object.entries(posts).forEach(([id, p]) => {
-            const post = root.querySelector(`[data-post="${id}"]`);
-            if (!post) return;
+        root.querySelectorAll('[data-post]').forEach((post) => {
+            const p = posts[post.dataset.post];
+            if (!p) return;
 
-            post.querySelector('[data-field="likes"]').textContent = p.likes;
-            post.querySelector('[data-field="retweets"]').textContent = p.retweets;
+            const likesEl = post.querySelector('[data-field="likes"]');
+            const retweetsEl = post.querySelector('[data-field="retweets"]');
+            if (likesEl) likesEl.textContent = p.likes;
+            if (retweetsEl) retweetsEl.textContent = p.retweets;
 
-            // Toggle existing bear.css utility classes directly — no
-            // bespoke "active" CSS needed, the utility layer already
-            // has the color we want.
-            post.querySelector('[data-action="toggleLike"]').classList.toggle('text-accent', p.liked);
-            post.querySelector('[data-action="toggleRetweet"]').classList.toggle('text-accent', p.retweeted);
+            // Toggle utility classes directly
+            post.querySelector('[data-action="toggleLike"]')?.classList.toggle('text-accent', p.liked);
+            post.querySelector('[data-action="toggleRetweet"]')?.classList.toggle('text-accent', p.retweeted);
         });
     };
 
@@ -73,7 +75,10 @@ export const client = (root) => {
     };
 
     root.addEventListener('click', handleClick);
-    store.subscribe(render);
+    const unsubscribe = store.subscribe(render);
 
-    return () => root.removeEventListener('click', handleClick);
+    return () => {
+        unsubscribe();
+        root.removeEventListener('click', handleClick);
+    };
 };

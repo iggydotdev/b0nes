@@ -104,6 +104,7 @@ export const input = defineComponent(({
             `Valid types are: ${validTypes.join(', ')}. ` +
             `Defaulting to "text".`
         );
+        type = 'text';
     }
     
     // Process attributes (supports string or object)

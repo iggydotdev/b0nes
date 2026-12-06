@@ -118,7 +118,7 @@ function handleInitialize(id, params) {
             }
         },
         serverInfo: SERVER_INFO,
-        instructions: 'b0nes component framework MCP server. Use tools to scaffold components, compose HTML from JSON configs, list available components, and install community components.'
+        instructions: 'b0nes component framework MCP server. Use tools to scaffold components, compose HTML from JSON configs, and list available components.'
     });
 }
 

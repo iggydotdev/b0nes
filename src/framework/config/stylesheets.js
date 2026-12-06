@@ -4,14 +4,6 @@
  */
 export const stylesheetPresets = {
     /**
-     * Tailwind CSS via CDN
-     */
-    tailwind: () => [{
-        href: "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4", //'https://cdn.tailwindcss.com',
-        attrs: { type: 'text/javascript' }
-    }],
-    
-    /**
      * Water.css - Classless CSS framework
      */
     water: (theme = 'auto') => [{

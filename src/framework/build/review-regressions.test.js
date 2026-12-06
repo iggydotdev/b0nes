@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { buildPathname } from './pipeline/buildPathName.js';
 import { generateRoute } from './pipeline/generateRoute.js';
 import { routeOutputPath } from './pipeline/outputPath.js';
@@ -112,4 +114,74 @@ test('direct helper assets retain their snapshot and resolve through nested and 
             }
         }
     }
+});
+
+test('dynamic SSG does not leak externalData fields or assetBasePath into meta tags and supports meta(data)', async t => {
+    const dir = fixture(t), out = path.join(dir, 'public');
+    const route = {
+        pattern: { pathname: '/posts/:slug' },
+        filePath: path.join(dir, 'src/pages/posts/[slug].js'),
+        meta: { title: 'Default', interactive: false },
+        components: data => [{ type: 'atom', name: 'text', props: { is: 'h1', slot: data.title } }]
+    };
+    await generateRoute(route, out, [{
+        slug: 'secret-post',
+        title: 'Public Title',
+        description: 'Public Summary',
+        body: 'PRIVATE_BODY_TEXT',
+        draft: true,
+        internalId: 'usr_999'
+    }], { pagesDir: path.join(dir, 'src/pages') });
+    const html = fs.readFileSync(path.join(out, 'posts/secret-post/index.html'), 'utf8');
+    assert.match(html, /<title>Public Title<\/title>/);
+    assert.match(html, /<meta name="description" content="Public Summary">/);
+    assert.equal(html.includes('PRIVATE_BODY_TEXT'), false);
+    assert.equal(html.includes('name="body"'), false);
+    assert.equal(html.includes('name="draft"'), false);
+    assert.equal(html.includes('name="internalId"'), false);
+    assert.equal(html.includes('name="assetBasePath"'), false);
+
+    const fnRoute = {
+        ...route,
+        meta: data => ({ title: `Post: ${data.title}`, interactive: false })
+    };
+    await generateRoute(fnRoute, out, [{ slug: 'fn-post', title: 'Custom Meta', secret: 'HIDDEN' }], { pagesDir: path.join(dir, 'src/pages') });
+    const fnHtml = fs.readFileSync(path.join(out, 'posts/fn-post/index.html'), 'utf8');
+    assert.match(fnHtml, /<title>Post: Custom Meta<\/title>/);
+    assert.equal(fnHtml.includes('HIDDEN'), false);
+});
+
+test('production bundles do not collide between /a-b and /a/b and build preserves unmanaged files by default', t => {
+    const dir = fixture(t), out = path.join(dir, 'public');
+    const write = (rel, content) => {
+        const file = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, content);
+    };
+    const rootSrc = fileURLToPath(new URL('../../', import.meta.url));
+    fs.cpSync(rootSrc, path.join(dir, 'src'), { recursive: true, filter: file => !file.endsWith('.test.js') });
+    write('package.json', '{"type":"module","version":"0.4.0"}');
+    write('public/uploads/keep.txt', 'preserve me');
+    write('src/pages/a-b/index.js', `export const components = [{ type: 'molecule', name: 'tabs', props: { tabs: [{ label: 'One', content: 'Dash' }] } }];`);
+    write('src/pages/a/b/index.js', `export const components = [{ type: 'molecule', name: 'modal', props: { id: 'm', slot: 'Slash' } }];`);
+    write('run-bundle-test.mjs', `
+        import assert from 'node:assert/strict';
+        import { build } from './src/framework/build/pipeline/ssg.js';
+        const result = await build('public', { production: true });
+        assert.equal(result.success, true);
+    `);
+    const run = spawnSync(process.execPath, ['run-bundle-test.mjs'], {
+        cwd: dir, encoding: 'utf8', timeout: 30000,
+        env: { ...process.env, NODE_ENV: 'production', npm_lifecycle_event: '' }
+    });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.equal(fs.readFileSync(path.join(out, 'uploads/keep.txt'), 'utf8'), 'preserve me');
+    const dashBundle = path.join(out, 'assets/js/bundles/a-b.bundle.js');
+    const slashBundle = path.join(out, 'assets/js/bundles/a/b.bundle.js');
+    assert.ok(fs.existsSync(dashBundle));
+    assert.ok(fs.existsSync(slashBundle));
+    assert.match(fs.readFileSync(dashBundle, 'utf8'), /molecules:tabs/);
+    assert.match(fs.readFileSync(slashBundle, 'utf8'), /molecules:modal/);
+    assert.match(fs.readFileSync(slashBundle, 'utf8'), /\.\.\/\.\.\/client\/b0nes\.js/);
+    assert.equal(fs.readFileSync(path.join(out, 'a-b/index.html'), 'utf8').includes('0.1.11'), false);
 });

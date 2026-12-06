@@ -14,8 +14,8 @@ if (!required.every(f => existsSync(`${componentPath}/${f}`))) {
   process.exit(1);
 }
 
-const clientFile = existsSync(`${componentPath}/${name}.client.js`)
-  ? `./${name}.client.js`
+const clientFile = existsSync(`${componentPath}/client.js`)
+  ? './client.js'
   : null;
 
 // Generate manifest IN THE COMPONENT FOLDER
@@ -40,4 +40,4 @@ await writeFile(`${componentPath}/b0nes.manifest.json`, JSON.stringify(manifest,
 console.log(`Published: ${componentPath}`);
 console.log(`Manifest: b0nes.manifest.json`);
 console.log(`Share: https://github.com/you/b0nes-components/tree/main/${typeDir}/${name}`);
-console.log(`Install: npm run install-component ${componentPath}`);
+console.log(`Install after hosting via HTTP(S): npm run install-component -- https://example.com/${typeDir}/${name}`);

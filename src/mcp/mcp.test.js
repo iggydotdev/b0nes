@@ -12,7 +12,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { createServer } from 'node:http';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_PATH = path.join(__dirname, 'server.js');
@@ -122,14 +121,13 @@ test('MCP: tools/list returns all 5 tools', async () => {
     const listResponse = responses.find(r => r.id === 2);
     assert.ok(listResponse, 'Should have tools/list response');
     assert.ok(Array.isArray(listResponse.result.tools), 'Should return tools array');
-    assert.strictEqual(listResponse.result.tools.length, 5, 'Should have 5 tools');
+    assert.strictEqual(listResponse.result.tools.length, 4, 'Should have 4 tools');
     
     const toolNames = listResponse.result.tools.map(t => t.name).sort();
     assert.deepStrictEqual(toolNames, [
         'compose_page',
         'generate_component',
         'get_component_schema',
-        'install_component',
         'list_components'
     ]);
 });
@@ -343,44 +341,15 @@ test('MCP: generation refreshes discovery and composition within the same sessio
     assert.match(responses[4].result.content[0].text, /Created &lt;now&gt;/);
 });
 
-test('MCP: installation refreshes schemas and forced replacements clear rendered output', async t => {
-    const root = mkdtempSync(path.join(tmpdir(), 'b0nes-mcp-install-'));
-    t.after(() => rmSync(root, { recursive: true, force: true }));
-    cpSync(new URL('../', import.meta.url), path.join(root, 'src'), { recursive: true });
-    cpSync(new URL('../../package.json', import.meta.url), path.join(root, 'package.json'));
-    let downloads = 0;
-    const server = createServer((req, res) => {
-        if (req.url === '/card/b0nes.manifest.json') {
-            res.setHeader('content-type', 'application/json');
-            res.end(JSON.stringify({ name: 'mcp-installed', type: 'atom', version: '0.1.0', files: { component: './card.js' } }));
-        } else if (req.url === '/card/card.js') {
-            const label = ++downloads === 1 ? 'First' : 'Second';
-            res.end(`import { defineComponent } from '../../utils/html.js';
-                import { processSlot } from '../../utils/processSlot.js';
-                console.log('Loaded installed renderer');
-                export default defineComponent(({ slot }) => '<p>${label}: ' + processSlot(slot) + '</p>', 'atom:mcp-installed');`);
-        } else { res.statusCode = 404; res.end(); }
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    t.after(() => new Promise(resolve => server.close(resolve)));
-    const url = `http://127.0.0.1:${server.address().port}/card/b0nes.manifest.json`;
-    const call = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
-    const components = [{ type: 'atom', name: 'mcp-installed', props: { slot: '<safe>' } }];
+test('MCP: install_component is not exposed over MCP to prevent remote code execution', async () => {
     const responses = await mcpSession([
-        call(1, 'list_components'), call(2, 'install_component', { url }),
-        call(3, 'get_component_schema', { componentName: 'mcp-installed' }),
-        call(4, 'compose_page', { components }),
-        call(5, 'install_component', { url, force: true }),
-        call(6, 'list_components'), call(7, 'compose_page', { components })
-    ], 10000, path.join(root, 'src/mcp/server.js'));
-    assert.equal(responses.length, 7);
-    for (const response of responses) assert.equal(response.result.isError, false, response.result.content[0].text);
-    assert.equal(JSON.parse(responses[2].result.content[0].text).name, 'mcp-installed');
-    assert.match(responses[3].result.content[0].text, /First: &lt;safe&gt;/);
-    assert.match(responses[6].result.content[0].text, /Second: &lt;safe&gt;/);
-    const before = JSON.parse(responses[0].result.content[0].text);
-    const after = JSON.parse(responses[5].result.content[0].text);
-    assert.equal(after.total, before.total + 1);
+        { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+            name: 'install_component', arguments: { url: 'https://example.com/card/b0nes.manifest.json' }
+        } }
+    ]);
+    assert.equal(responses.length, 1);
+    assert.equal(responses[0].error.code, -32602);
+    assert.match(responses[0].error.message, /Unknown tool/);
 });
 
 test('MCP: vendored server identifies the framework version and always includes a version', async t => {

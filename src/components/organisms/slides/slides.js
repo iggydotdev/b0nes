@@ -27,19 +27,8 @@ import { box } from '../../atoms/index.js';
  * @example
  * slides({
  *   slides: [
- *     { 
- *       title: 'Title Slide',
- *       content: '<h1>My Talk</h1><p>By You</p>'
- *     },
- *     { 
- *       title: 'Content Slide',
- *       content: '<h2>Key Points</h2><ul><li>Point 1</li></ul>'
- *     },
- *     { 
- *       title: 'End Slide',
- *       content: '<h1>Thank You</h1><p>Questions?</p>',
- *       background: '#f0f0f0'
- *     }
+ *     { title: 'Title Slide', content: [text({ is: 'h1', slot: 'My Talk' })] },
+ *     { title: 'End Slide', content: [text({ is: 'p', slot: 'Questions?' })], background: '#f0f0f0' }
  *   ]
  * })
  */
@@ -98,11 +87,11 @@ export const slides = defineComponent(({
     </div>
     
     <div class="slides-controls">
-        <button class="slide-btn prev" aria-label="Previous slide" data-action="prev">← Prev</button>
+        <button type="button" class="slide-btn prev" aria-label="Previous slide" data-action="prev">← Prev</button>
         <div class="slide-indicator">
             <span class="current">1</span> / <span class="total">${slides.length}</span>
         </div>
-        <button class="slide-btn next" aria-label="Next slide" data-action="next">Next →</button>
+        <button type="button" class="slide-btn next" aria-label="Next slide" data-action="next">Next →</button>
     </div>
     
     <div class="slides-info" aria-live="polite" aria-atomic="true">

@@ -76,3 +76,15 @@ test('router still reports handler failures as 500 and can serve the next reques
     assert.match(healthy, /^HTTP\/1\.1 200 /);
     assert.match(healthy, /healthy$/);
 });
+
+test('router extension matching ignores dots in directory segments and dotless paths', () => {
+    const router = createRouter();
+    const cssHandler = () => {};
+    const pageHandler = () => {};
+    router.addExtension('.css', cssHandler);
+    router.addCatchAll(pageHandler);
+
+    assert.equal(router.match('GET', '/v1.0/about').handler, pageHandler);
+    assert.equal(router.match('GET', '/about').handler, pageHandler);
+    assert.equal(router.match('GET', '/v1.0/site.css').handler, cssHandler);
+});

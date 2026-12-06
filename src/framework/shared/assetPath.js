@@ -1,6 +1,23 @@
 // src/framework/utils/assetPath.js
 
+import fs from 'node:fs';
 import { ENV } from '../config/envs.js';
+
+const readAssetVersion = () => {
+  if (process.env.npm_package_version) return process.env.npm_package_version;
+  for (const rel of ['../../../.b0nes/manifest.json', '../../../package.json']) {
+    try {
+      const data = JSON.parse(fs.readFileSync(new URL(rel, import.meta.url), 'utf8'));
+      if (typeof data.frameworkVersion === 'string' && data.frameworkVersion && data.frameworkVersion !== 'unknown') {
+        return data.frameworkVersion;
+      }
+      if (typeof data.version === 'string' && data.version) return data.version;
+    } catch { /* Try next version source */ }
+  }
+  return '0.4.0';
+};
+
+const DEFAULT_ASSET_VERSION = readAssetVersion();
 
 /**
  * Get the base path for assets based on environment
@@ -50,7 +67,7 @@ export const resolveAsset = (assetPath) => {
 /**
  * Get versioned asset path (for cache busting)
  */
-export const resolveVersionedAsset = (assetPath, version = '0.1.11') => {
+export const resolveVersionedAsset = (assetPath, version = DEFAULT_ASSET_VERSION) => {
   const resolved = resolveAsset(assetPath);
   return `${resolved}?v=${version}`;
 };

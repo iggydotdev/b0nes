@@ -4,6 +4,7 @@
  * Zero regex soup. Maximum clarity.
  */
 
+import path from 'node:path';
 import { URLPattern } from '../../shared/urlPattern.js';
 
 /**
@@ -188,7 +189,7 @@ export function createRouter() {
 
         // 2. EXTENSION MATCH (O(1))
         if (!result) {
-            const ext = pathname.substring(pathname.lastIndexOf('.'));
+            const ext = path.posix.extname(pathname);
             if (ext && routes.extensions.has(ext)) {
                 result = {
                     handler: routes.extensions.get(ext),

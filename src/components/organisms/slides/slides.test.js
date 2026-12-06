@@ -158,3 +158,65 @@ test('slides - empty slides array warning (edge case)', () => {
     
     assert.strictEqual(String(actual), '');
 });
+
+test('slides - client does not scroll on init and removes all listeners on cleanup', async t => {
+    const { client } = await import('./client.js');
+    const prevDoc = globalThis.document;
+    const docListeners = new Map();
+    globalThis.document = {
+        addEventListener(type, fn) { docListeners.set(type, fn); },
+        removeEventListener(type, fn) { if (docListeners.get(type) === fn) docListeners.delete(type); }
+    };
+    t.after(() => { globalThis.document = prevDoc; });
+
+    const makeTarget = (attrs = {}) => {
+        const listeners = new Map();
+        return {
+            attributes: { ...attrs },
+            listeners,
+            textContent: '',
+            disabled: false,
+            classList: { add() {}, remove() {} },
+            setAttribute(k, v) { this.attributes[k] = String(v); },
+            getAttribute(k) { return this.attributes[k] ?? null; },
+            addEventListener(type, fn) {
+                if (!listeners.has(type)) listeners.set(type, new Set());
+                listeners.get(type).add(fn);
+            },
+            removeEventListener(type, fn) {
+                listeners.get(type)?.delete(fn);
+            }
+        };
+    };
+
+    let scrolledOnInit = 0;
+    const slide0 = makeTarget({ 'aria-label': 'Slide 1 of 2: Intro' });
+    slide0.scrollIntoView = () => { scrolledOnInit++; };
+    const slide1 = makeTarget({ 'aria-label': 'Slide 2 of 2: Next' });
+    slide1.scrollIntoView = () => { scrolledOnInit++; };
+    const container = makeTarget();
+    const prevBtn = makeTarget();
+    const nextBtn = makeTarget();
+    const currentIndicator = makeTarget();
+    const currentTitle = makeTarget();
+    const root = makeTarget();
+    root.querySelector = sel => ({
+        '.slides-container': container,
+        '.slide-btn.prev': prevBtn,
+        '.slide-btn.next': nextBtn,
+        '.current': currentIndicator,
+        '.current-title': currentTitle
+    })[sel] || null;
+    root.querySelectorAll = sel => sel === '.slide' ? [slide0, slide1] : [];
+
+    const cleanup = client(root);
+    assert.strictEqual(scrolledOnInit, 0, 'goToSlide(0) must not scroll on init');
+    assert.strictEqual(root.listeners.get('dblclick')?.size, 1);
+    cleanup();
+    assert.strictEqual(docListeners.size, 0);
+    assert.strictEqual(container.listeners.get('touchstart')?.size, 0);
+    assert.strictEqual(container.listeners.get('touchend')?.size, 0);
+    assert.strictEqual(prevBtn.listeners.get('click')?.size, 0);
+    assert.strictEqual(nextBtn.listeners.get('click')?.size, 0);
+    assert.strictEqual(root.listeners.get('dblclick')?.size, 0);
+});

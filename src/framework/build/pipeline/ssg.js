@@ -60,6 +60,7 @@ export async function safeBuildRoute(route, outputDir, options) {
                     : 'Components function detected (SSR)';
                 console.log(`⚡ ${route.pattern.pathname} (${reason})`);
             }
+            const pageMeta = typeof page.meta === 'function' ? await page.meta({}) : page.meta;
             return {
                 success: true,
                 skipped: true,
@@ -67,9 +68,9 @@ export async function safeBuildRoute(route, outputDir, options) {
                 // Keep only fallback fields that can cross the worker boundary.
                 // The parent must not reload a stale module graph for metadata.
                 route: { ...route, meta: {
-                    title: String(page.meta?.title || 'Loading...'),
-                    description: String(page.meta?.description || ''),
-                    lang: String(page.meta?.lang || 'en')
+                    title: String(pageMeta?.title || 'Loading...'),
+                    description: String(pageMeta?.description || ''),
+                    lang: String(pageMeta?.lang || 'en')
                 } },
                 reason: route.params 
                     ? 'Dynamic route - SSR (no externalData)'
@@ -132,7 +133,7 @@ export async function safeBuildRoute(route, outputDir, options) {
             // Create production bundle if requested
             let bundlePath = null;
             if (options.production && staticRoute.meta.interactive !== false) {
-                const pageName = route.pattern.pathname === '/' ? 'index' : route.pattern.pathname.substring(1).replace(/\//g, '-');
+                const pageName = route.pattern.pathname === '/' ? 'index' : route.pattern.pathname.replace(/^\/+|\/+$/g, '');
                 bundlePath = await createPageBundle(pageName, dependencies, outputDir, { verbose });
             }
 
@@ -188,7 +189,7 @@ export async function safeBuildRoute(route, outputDir, options) {
  * @param {string} outputDir - Output directory
  * @param {Object} options - Build options
  * @param {boolean} options.cache - Reserved for compatibility; routes always rebuild
- * @param {boolean} options.clean - Remove unmanaged output only after success (default: true)
+ * @param {boolean} options.clean - Remove unmanaged output only after success (default: false)
  * @param {boolean} options.parallel - Enable parallel builds (default: false)
  * @param {boolean} options.verbose - Verbose logging (default: false)
  * @param {boolean} options.continueOnError - Continue build on error (default: true)
@@ -479,7 +480,7 @@ const buildStaged = async (outputDir, options = {}) => {
 export const build = async (outputDir = 'public', options = {}) => {
     const finalOutput = path.resolve(outputDir);
     const transaction = createBuildTransaction(outputDir, {
-        clean: options.clean ?? true,
+        clean: options.clean ?? false,
         sources: [path.resolve('src'), PAGES_BASE]
     });
     try {

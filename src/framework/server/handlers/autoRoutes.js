@@ -84,7 +84,7 @@ function buildRoutes() {
             : null,
           load: () => {
               const url = pathToFileURL(fullPath).href;
-              const cacheBuster = ENV.isDev ? `?t=${Date.now()}` : '';
+              const cacheBuster = ENV.isDev ? `?t=${routeGeneration}-${fs.statSync(fullPath).mtimeMs}` : '';
               return import(url + cacheBuster);
           }, 
           filePath: fullPath
@@ -98,10 +98,10 @@ function buildRoutes() {
 }
 
 let ROUTES_CACHE = null;
+let routeGeneration = 0;
 
 export function getRoutes() {
-  if (!ROUTES_CACHE || process.env.NODE_ENV === 'development') {
-    ROUTES_CACHE = null; // Clear cache before rebuilding to ensure we start fresh
+  if (!ROUTES_CACHE) {
     const discoveredRoutes = buildRoutes();
     
     // --- NEW VALIDATION STEP ---
@@ -130,11 +130,13 @@ export function getRoutes() {
 
 export function invalidateRoutes() {
   ROUTES_CACHE = null;
+  routeGeneration++;
   console.log('[b0nes] Routes cache invalidated');
 }
 
 // Clear cache for development hot-reloading.
 process.on('SIGUSR2', () => {
   ROUTES_CACHE = null;
+  routeGeneration++;
   console.log('[b0nes] Routes cache cleared – will re-scan pages/');
 });
