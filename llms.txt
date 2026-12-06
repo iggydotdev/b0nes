@@ -293,11 +293,11 @@ compose([{
     }
 }]);
 
-// ⚠️ Trusted raw HTML only (markdown/CMS). Explicit and greppable.
+// ⚠️ Only after sanitizing untrusted Markdown/CMS output. Explicit and greppable.
 compose([{
     type: 'atom',
     name: 'box',
-    props: { slot: [{ html: renderMarkdown(post.body) }] }
+    props: { slot: [{ html: sanitizeAndRenderMarkdown(post.body) }] }
 }]);
 ```
 
@@ -395,8 +395,8 @@ window.b0nes = {
     name: 'tabs',
     props: {
         tabs: [
-            { label: 'Tab 1', content: '<p>Content 1</p>' },
-            { label: 'Tab 2', content: '<p>Content 2</p>' }
+            { label: 'Tab 1', content: 'Content 1' },
+            { label: 'Tab 2', content: 'Content 2' }
         ]
     }
 }
@@ -411,7 +411,9 @@ window.b0nes = {
     props: {
         id: 'my-modal',
         title: 'Title',
-        slot: '<p>Content</p>'
+        slot: [
+            { type: 'atom', name: 'text', props: { is: 'p', slot: 'Dialog content' } }
+        ]
     }
 }
 
@@ -420,7 +422,7 @@ window.b0nes = {
     type: 'atom',
     name: 'button',
     props: {
-        attrs: 'data-modal-open="my-modal"',
+        attrs: { 'data-modal-open': 'my-modal' },
         slot: 'Open Modal'
     }
 }
@@ -433,7 +435,10 @@ window.b0nes = {
     name: 'dropdown',
     props: {
         trigger: 'Menu',
-        slot: '<a href="#">Item 1</a><a href="#">Item 2</a>'
+        slot: [
+            { type: 'atom', name: 'link', props: { url: '/item-1', slot: 'Item 1' } },
+            { type: 'atom', name: 'link', props: { url: '/item-2', slot: 'Item 2' } }
+        ]
     }
 }
 ```
@@ -1051,7 +1056,7 @@ const components = [
 button({
     slot: 'Styled',
     className: 'btn-primary large',
-    attrs: 'style="background: blue"'
+    attrs: { style: 'background: blue' }
 })
 ```
 
