@@ -3,7 +3,8 @@
 > A zero-dependency SSG/SSR framework with built-in state management and component composition
 > GitHub: https://github.com/iggydotdev/b0nes
 > npm: https://www.npmjs.com/package/b0nes
-> Version: 0.3.0
+> Package version in this checkout: 0.4.0 (check package.json and npm for the currently published version)
+> Current API reference: README.md and docs/RECIPES.md; this file keeps longer examples for coding agents.
 
 ## Core Philosophy
 
@@ -12,7 +13,7 @@ b0nes is a complete web development toolkit with zero npm dependencies. It provi
 - Component composition (atoms → molecules → organisms)
 - Built-in state management (Store)
 - Built-in state machines (FSM) with SPA routing
-- Client-side progressive enhancement
+- Optional client-side enhancement; no-JavaScript support depends on each component and application markup
 - Pure JavaScript + JSDoc for type safety
 - Escape-by-default composition (XSS-safe plain-text slots via `compose`)
 - AI-native MCP server for agents that emit component trees
@@ -105,7 +106,7 @@ backed up unless `--no-backup` is requested.
 
 ### Available Components
 
-#### Atoms (15 components)
+#### Atoms
 - **accordion**: `{ titleSlot, detailsSlot, className, attrs }`
 - **badge**: `{ slot, className, attrs }` - status indicators/labels
 - **box**: `{ is, slot, className, attrs }` - flexible container (div/section/article/etc)
@@ -120,13 +121,13 @@ backed up unless `--no-backup` is requested.
 - **textarea**: `{ className, attrs }`
 - **video**: `{ src, slot, className, attrs }`
 
-#### Molecules (4 components)
+#### Molecules
 - **card**: `{ slot, headerSlot, mediaSlot, linkSlot, contentSlot, className, attrs }`
 - **tabs**: `{ tabs: [{ label, content }], className, attrs }` - requires b0nes.js
 - **modal**: `{ id, title, slot, className, attrs }` - requires b0nes.js
 - **dropdown**: `{ trigger, slot, className, attrs }` - requires b0nes.js
 
-#### Organisms (4 components)
+#### Organisms
 - **header**: `{ slot, className, attrs }`
 - **footer**: `{ slot, className, attrs }`
 - **hero**: `{ slot, className, attrs }`
@@ -387,7 +388,7 @@ window.b0nes = {
 
 ### Interactive Components
 
-**Tabs** - Keyboard-accessible tabbed interface
+**Tabs** - Provides tab behavior; verify keyboard interaction and accessibility in the application.
 ```javascript
 {
     type: 'molecule',
@@ -401,7 +402,7 @@ window.b0nes = {
 }
 ```
 
-**Modal** - Accessible dialog with focus management
+**Modal** - Dialog behavior; verify focus handling and accessibility in the application.
 ```javascript
 // Modal component
 {
@@ -786,7 +787,7 @@ Client-side dynamic compose (SPA templates) lives at `./framework/client/compose
 Wraps content in full HTML document.
 
 ```javascript
-import { renderPage } from './framework/renderPage.js';
+import { renderPage } from './framework/core/render.js';
 
 const html = renderPage(content, { 
     title: 'My Page',
@@ -798,10 +799,11 @@ const html = renderPage(content, {
 Matches URL to route definition.
 
 ```javascript
-import { router } from './framework/router.js';
+import { createRouter, createRouterWithDefaults } from './framework/core/router/index.js';
 
-const route = router(new URL('http://localhost/'), routes);
-// Returns: { params, query, meta, components, ... }
+const router = createRouterWithDefaults();
+// Register routes through the router API; automatic file routes are discovered
+// by the framework server from src/pages.
 ```
 
 ## Component Generator
@@ -889,12 +891,10 @@ npm run build
 ### Project Structure After Build
 ```
 public/
-├── index.html           # Homepage
-├── demo/
-│   └── index.html       # Demo page
+├── index.html           # Only when the app defines a home page
+├── about/index.html     # Example static route
 └── blog/
-    └── [postid]/
-        └── index.html   # Dynamic routes
+    └── example/index.html # Example generated record; actual routes depend on app pages/data
 ```
 
 ### Deployment
@@ -1010,10 +1010,11 @@ compose([{ type: 'atom', name: 'button', props: {
 // → <button>…<span>OK</span>…</button>
 ```
 
-### NO Client-Side JavaScript Required
-- Server-rendered HTML works without JavaScript
-- Progressive enhancement with b0nes.js
-- Interactive components degrade gracefully
+### JavaScript and accessibility limits
+- Static rendered HTML can load without JavaScript, but interactive behaviors require it.
+- The multi-step form has a native no-JavaScript form; its application must supply an `action` endpoint.
+- Other components do not all provide complete no-JavaScript fallbacks.
+- b0nes does not claim application-level WCAG conformance. Test keyboard flow, focus, screen-reader behavior, content, and styles in the finished app.
 
 ### Zero Dependencies
 - Entire framework runs on Node.js built-ins only
@@ -1163,7 +1164,7 @@ connectFSMtoDOM(fsm, document.getElementById('app'), routes);
 
 ## Version Info
 
-Current: v0.3.0
+Package version in this checkout: v0.4.0 (publication status is external to this source tree)
 Node: >=22.0.0
 License: MIT
 
@@ -1185,7 +1186,7 @@ License: MIT
 6. Prefer `attrs` objects; use `data-param-*` / `data-fsm-data` for FSM payloads
 7. FSM for flow control AND SPA routing, Store for data management
 8. No CSS included — users choose their own strategy
-9. Progressive enhancement (works without JS, better with JS)
+9. JavaScript is optional for static content; interactive behavior and no-JS fallbacks vary by component
 10. Point to component generator for new components
 11. Encourage atomic design (atoms → molecules → organisms)
 12. FSM needs templates/render — it's not magic

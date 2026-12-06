@@ -25,6 +25,9 @@ npm run dev
 
 Open **http://localhost:3000**. No dependency installation step is required in the
 generated project. Add `--skip-git` to the create command to skip Git initialization.
+The commands below are run from inside that generated app. This repository is the
+framework package itself and does not include a `src/pages/` site to build; its
+Vercel project should not run the scaffold's `npm run build` at the package root.
 
 ```sh
 npm test
@@ -98,10 +101,11 @@ helpers or assets; use `about/index.js` for a static page.
 
 ### Static generation and server rendering
 
-Arrays of components are static by default. A component function renders on the
-Node server by default; on a dynamic route, an `externalData()` function instead
-enumerates records for static generation. Set `meta.render: 'ssr'` to explicitly
-require server rendering.
+Array-valued `components` are rendered during static generation by default. A
+function-valued `components` export is rendered on the Node server by default;
+on a dynamic route, exporting `externalData()` opts the route into static
+generation by enumerating records. Set `meta.render: 'ssr'` to explicitly
+require server rendering. Use `meta.render: 'ssg'` for a data-driven static route.
 
 For example, create `src/pages/posts/[slug]/index.js`:
 
@@ -206,7 +210,9 @@ Concatenation and `.join()` lose the trust marker; preserve arrays of rendered
 components when nesting. `compose()` returns a primitive HTML string.
 
 Object attributes are escaped and reject executable URL schemes, inline event
-handlers, and `srcdoc`. Legacy string attributes are trusted raw markup.
+handlers, and `srcdoc`. Legacy string attributes are trusted raw markup. Text
+escaping applies to built-in component content; it does not sanitize an explicit
+`html()` value or make a custom renderer safe automatically.
 
 For a custom `src/components/molecules/notice/notice.js` renderer:
 
@@ -288,9 +294,10 @@ valid submissions remain native form submissions. Destroying enhancement restore
 the native form.
 
 Modal dialogs, SPA navigation, and other JavaScript interactions need appropriate
-fallback links or visible content. b0nes does not guarantee application-level
-accessibility conformance; verify your content, styles, keyboard navigation, and
-assistive technology behavior.
+fallback links or visible content. Built-in interaction behavior does not by
+itself guarantee complete keyboard or assistive-technology support. b0nes does
+not guarantee application-level accessibility conformance; verify your content,
+styles, keyboard navigation, focus handling, and assistive technology behavior.
 
 SPA routes accept compiled HTML, component descriptors, or template functions.
 Set `window.spaConfig` in a page script before enhancement and provide real pages
